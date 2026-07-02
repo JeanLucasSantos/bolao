@@ -1,0 +1,306 @@
+Bolão da Copa 2026 - Explicação do projeto e possíveis perguntas para avaliação
+
+1. Introdução
+
+Este projeto foi desenvolvido como atividade acadêmica com o objetivo de demonstrar, de forma prática, o uso de diferentes tecnologias de banco de dados em uma mesma aplicação. A ideia central é mostrar que um sistema não precisa usar apenas um tipo de persistência para funcionar bem. Em vez disso, cada banco pode ser usado para resolver um problema específico.
+
+O sistema criado é um bolão da Copa do Mundo, implementado em TypeScript e executado no terminal. Ele permite cadastrar usuários, criar times, registrar partidas, fazer palpites, finalizar jogos, atualizar rankings e registrar atividades do sistema. A aplicação foi pensada para ser didática, simples de entender e alinhada com os conceitos de persistência poliglota.
+
+2. Objetivo do projeto
+
+O objetivo principal desta aplicação é apresentar, de forma concreta, como diferentes bancos de dados podem trabalhar juntos em um mesmo fluxo de negócio. Nesse caso, o projeto usa:
+
+- PostgreSQL para armazenar os dados principais e estruturados;
+- MongoDB para registrar eventos e histórico de ações;
+- Redis para manter o ranking atualizado com maior rapidez.
+
+Assim, a aplicação mostra que cada tecnologia tem uma função específica. O PostgreSQL organiza dados com relacionamento forte, o MongoDB registra eventos sem exigir uma estrutura rígida e o Redis oferece acesso rápido a informações temporárias e de alto volume, como a classificação do bolão.
+
+3. Contexto e justificativa acadêmica
+
+Este trabalho foi desenvolvido para representar uma aplicação de software mais próxima de cenários reais. Em sistemas modernos, é comum que uma mesma plataforma precise utilizar diferentes mecanismos de armazenamento. Isso acontece porque cada tipo de dado possui características distintas.
+
+Por exemplo:
+
+- dados como usuários, partidas, palpites e seleções precisam de consistência e relacionamento;
+- eventos e logs podem ser armazenados de forma mais flexível;
+- rankings e classificações precisam de leitura e atualização muito rápidas.
+
+A partir dessa ideia, o projeto não se concentra apenas em criar uma interface bonita, mas em demonstrar uma arquitetura de dados mais organizada e profissional.
+
+4. Funcionalidades implementadas
+
+A aplicação possui duas formas principais de uso: uma simulação automática e um console interativo.
+
+4.1 Simulação principal
+
+O arquivo src/runner.ts executa uma simulação do funcionamento do bolão. Nesse fluxo, o sistema:
+
+- cria usuários;
+- cria times;
+- cria uma partida;
+- registra palpites;
+- finaliza a partida;
+- atualiza o ranking;
+- exibe as atividades registradas no histórico.
+
+Essa simulação serve como demonstração do funcionamento completo do sistema, mostrando como as camadas de persistência interagem entre si.
+
+4.2 Console interativo
+
+O arquivo src/console.ts implementa um terminal interativo com menu e submenus. Pelo console, é possível:
+
+- fazer palpites;
+- visualizar o histórico de ações;
+- ver os palpites de uma partida;
+- consultar o ranking global;
+- finalizar uma partida;
+- configurar partidas;
+- gerenciar times;
+- verificar o status das conexões;
+- criar e listar usuários.
+
+Esse recurso torna a aplicação mais dinâmica e permite que o usuário teste o comportamento do sistema sem precisar alterar o código-fonte.
+
+5. Arquitetura do sistema
+
+A aplicação foi organizada em camadas para separar responsabilidades e facilitar a compreensão do projeto.
+
+5.1 Camada de banco de dados
+
+A pasta src/database contém os pontos de conexão com as tecnologias de persistência:
+
+- postgres.ts: conexão com o PostgreSQL via Prisma;
+- mongo.ts: conexão com o MongoDB;
+- redis.ts: conexão com o Redis.
+
+Esses módulos são responsáveis por inicializar e encerrar as conexões com cada banco.
+
+5.2 Camada de repositórios
+
+A pasta src/repositories organiza as operações de leitura e escrita em cada tecnologia.
+
+- user.repository.ts: manipula usuários;
+- selection.repository.ts: manipula times/seleções;
+- match.repository.ts: manipula partidas;
+- bet.repository.ts: manipula palpites;
+- feed.repository.ts: grava e consulta atividades do feed;
+- ranking.repository.ts: manipula o ranking armazenado no Redis.
+
+Essa separação ajuda a manter o código organizado e facilita a mudança de implementação futura, caso seja necessário.
+
+5.3 Camada de serviços
+
+A pasta src/services contém a lógica de negócio. Ela é responsável por regras que envolvem mais do que uma simples operação de banco de dados.
+
+- betting.service.ts: valida e registra palpites;
+- match.service.ts: cria e finaliza partidas, calcula pontos e atualiza o ranking;
+- ranking.service.ts: atualiza classificação com base nos resultados;
+- feed.service.ts: transforma ações em eventos para o MongoDB.
+
+Essa camada é importante porque concentra a regra de negócio e deixa os repositórios mais enxutos.
+
+6. Estrutura do banco de dados
+
+6.1 PostgreSQL e Prisma
+
+O banco relacional é o principal do sistema e é modelado pelo Prisma no arquivo prisma/schema.prisma. Nele, foram definidos modelos como:
+
+- Usuario: armazena os participantes do bolão;
+- Grupo: representa grupos ou categorias de usuários;
+- UsuarioGrupo: relação entre usuários e grupos;
+- Selecao: representa os times;
+- Partida: guarda as partidas cadastradas;
+- Palpite: armazena os palpites feitos pelos usuários.
+
+O Prisma foi escolhido porque facilita a escrita de consultas e organiza a modelagem de forma mais clara. A aplicação também usa a ideia de unicidade para evitar que um usuário cadastre mais de um palpite na mesma partida.
+
+6.2 MongoDB
+
+O MongoDB é usado para registrar eventos do sistema em formato de histórico. Esse banco é adequado para esse cenário porque os registros podem ter estrutura flexível e não precisam seguir um esquema rígido. Aqui são salvos eventos como:
+
+- criação de usuário;
+- criação de palpite;
+- atualização de placar;
+- finalização de partida;
+- mensagens de sistema.
+
+Esse tipo de dado é mais natural em um banco documental, sobretudo quando há necessidade de registrar vários tipos de eventos com informações diferentes.
+
+6.3 Redis
+
+O Redis é usado para manter o ranking do bolão. Como ele trabalha principalmente em memória, ele permite atualizações mais rápidas e leitura eficiente dos resultados. O sistema utiliza estruturas de ranking que armazenam os pontos de cada usuário e permitem consultar os melhores colocados.
+
+7. Regras de negócio principais
+
+O sistema implementa algumas regras importantes para manter a lógica do bolão consistente:
+
+- cada usuário pode ter apenas um palpite por partida;
+- o palpite não pode ser criado ou alterado depois do início da partida;
+- a partida pode ser finalizada com placar oficial;
+- os pontos são calculados com base na comparação entre o palpite e o resultado real;
+- o ranking é atualizado após a finalização da partida.
+
+Essas regras fazem parte da lógica esperada de um bolão e mostram como a aplicação lida com comportamentos reais de negócio.
+
+8. Fluxos de funcionamento
+
+8.1 Fluxo de criação de palpite
+
+1. O usuário escolhe uma partida.
+2. O sistema valida se a partida ainda permite apostar.
+3. O palpite é salvo no PostgreSQL.
+4. A ação é registrada no MongoDB como evento de feed.
+
+8.2 Fluxo de finalização da partida
+
+1. O usuário ou administrador informa o resultado oficial.
+2. O sistema finaliza a partida.
+3. Os palpites são comparados com o resultado real.
+4. Os pontos são calculados.
+5. O ranking no Redis é atualizado.
+6. O evento é registrado no histórico do MongoDB.
+
+8.3 Fluxo de consulta
+
+O sistema também oferece consultas para:
+
+- listar os palpites de uma partida;
+- visualizar o ranking global;
+- consultar as últimas atividades do feed.
+
+9. Tecnologias utilizadas
+
+As principais tecnologias usadas no projeto são:
+
+- TypeScript: linguagem principal da aplicação;
+- Node.js: ambiente de execução;
+- Prisma: ORM para o PostgreSQL;
+- PostgreSQL: banco relacional principal;
+- MongoDB: banco documental para histórico e feed;
+- Redis: banco em memória para ranking;
+- dotenv: gerenciamento de variáveis de ambiente;
+- ts-node e ts-node-dev: execução do código TypeScript em ambiente de desenvolvimento.
+
+10. Decisões de desenvolvimento
+
+Algumas decisões foram importantes para a organização do projeto:
+
+- a separação entre repositórios e serviços foi feita para deixar a lógica mais clara;
+- a persistência foi dividida por finalidade, em vez de usar um único banco para tudo;
+- o console interativo foi criado para facilitar a demonstração do funcionamento do sistema;
+- o projeto foi pensado para trabalhar com bancos hospedados na nuvem, embora também seja possível testar com Docker de forma opcional;
+- a documentação foi escrita de forma acessível para mostrar o projeto a professores e colegas.
+
+11. Docker e ambientes locais
+
+O projeto possui um arquivo docker-compose.yml, mas o uso do Docker não é obrigatório. Ele funciona como opção complementar para ambientes locais, caso alguém queira testar o sistema com containers. A aplicação foi pensada principalmente para funcionar com serviços em nuvem, o que é coerente com a proposta de persistência distribuída e com o uso de URLs de conexão configuradas por variáveis de ambiente.
+
+12. Desafios enfrentados
+
+Durante o desenvolvimento do projeto, alguns desafios foram evidentes:
+
+- integrar diferentes tecnologias em uma única aplicação sem perder organização;
+- garantir que o fluxo de negócio fosse claro, mesmo com persistência distribuída;
+- manter a lógica de regras de negócio separada da camada de acesso a dados;
+- explicar de forma simples o papel de cada banco dentro do mesmo sistema.
+
+Esses desafios ajudaram a transformar o projeto em uma demonstração mais completa de arquitetura de software e de persistência poliglota.
+
+13. Considerações finais
+
+Este projeto representa uma aplicação de bolão funcional, simples, didática e organizada, que mostra como diferentes tipos de banco de dados podem ser utilizados em conjunto para resolver necessidades diferentes. O PostgreSQL organiza os dados principais, o MongoDB registra eventos e o Redis acelera o ranking. A combinação dessas tecnologias deixa o sistema mais próximo de uma arquitetura real, onde cada componente tem um papel específico.
+
+Ao longo do trabalho, o foco não foi apenas construir uma aplicação funcional, mas também demonstrar conceitos de engenharia de software, modelagem de dados e arquitetura de sistemas distribuídos de forma compreensível.
+
+14. Possíveis perguntas da banca/professor
+
+1. Qual é o objetivo principal do projeto?
+Resposta: O projeto tem como objetivo demonstrar, na prática, a utilização de diferentes bancos de dados em uma mesma aplicação, mostrando como cada um pode ser usado para resolver uma necessidade específica.
+
+2. Por que o projeto usa mais de um banco de dados?
+Resposta: Porque os dados do sistema têm características diferentes. Alguns precisam de relacionamento forte, outros precisam de flexibilidade e outros precisam de leitura e escrita muito rápida.
+
+3. Qual banco é usado para os dados principais do sistema?
+Resposta: O PostgreSQL é o banco principal, onde são armazenados usuários, times, partidas e palpites.
+
+4. Para que serve o MongoDB neste projeto?
+Resposta: O MongoDB é usado para guardar histórico e eventos do sistema, como criação de palpites, finalização de partidas e mensagens de sistema.
+
+5. E o Redis, qual é a função dele?
+Resposta: O Redis é usado para armazenar o ranking do bolão de forma rápida e atualizada, principalmente após a finalização de partidas.
+
+6. O projeto é uma aplicação web?
+Resposta: Não. O projeto é uma aplicação de terminal, desenvolvida com TypeScript e executada no console.
+
+7. O que é o arquivo src/runner.ts?
+Resposta: É a simulação principal do sistema, responsável por executar um fluxo completo do bolão.
+
+8. O que é o arquivo src/console.ts?
+Resposta: É o console interativo, que permite ao usuário gerenciar o bolão manualmente por meio de menus.
+
+9. Por que o Prisma foi usado?
+Resposta: Porque ele facilita a modelagem e o acesso ao banco relacional de forma mais organizada e com menos código manual.
+
+10. Quais modelos principais existem no banco relacional?
+Resposta: Existem modelos para Usuário, Grupo, UsuarioGrupo, Selecao, Partida e Palpite.
+
+11. O que acontece se um usuário tentar fazer dois palpites na mesma partida?
+Resposta: O sistema foi modelado para evitar esse comportamento, pois existe uma regra de unicidade para cada usuário e partida.
+
+12. É possível alterar um palpite depois que a partida começou?
+Resposta: Não. O sistema impede a criação ou alteração de palpites após o início da partida.
+
+13. Como o sistema calcula os pontos dos usuários?
+Resposta: Os pontos são calculados comparando o placar previsto no palpite com o resultado real da partida. Se o placar for exatamente igual, o usuário ganha mais pontos.
+
+14. Como o ranking é atualizado?
+Resposta: Após a finalização da partida, os pontos de cada aposta são calculados e então o ranking é atualizado no Redis.
+
+15. O projeto usa Docker?
+Resposta: Usa, mas de forma opcional. O docker-compose.yml serve como apoio para ambientes locais, mas não é obrigatório para o funcionamento da aplicação.
+
+16. O projeto foi pensado para funcionar com bancos na nuvem?
+Resposta: Sim. A aplicação foi estruturada para usar URLs de conexão configuradas por variáveis de ambiente, o que permite usar serviços hospedados na nuvem.
+
+17. Qual é a vantagem de usar MongoDB para o feed de atividades?
+Resposta: A vantagem é a flexibilidade para armazenar vários tipos de evento sem precisar manter uma estrutura fixa para cada tipo de registro.
+
+18. Qual é a vantagem de usar Redis para ranking?
+Resposta: A vantagem é o acesso rápido a dados de classificação, algo importante em aplicações que precisam atualizar resultados com frequência.
+
+19. O sistema possui seed inicial?
+Resposta: Sim. O projeto conta com scripts de seed para popular dados iniciais e preparar o ambiente para testes.
+
+20. O que o script de setup faz?
+Resposta: O script de setup prepara a estrutura do banco relacional, gera o Prisma Client e executa a seed inicial.
+
+21. Como o projeto organiza a separação de responsabilidades?
+Resposta: A aplicação foi dividida em pastas para banco de dados, repositórios, serviços e scripts, de forma a separar acesso a dados de regras de negócio.
+
+22. Por que a camada de serviços é importante?
+Resposta: Porque é nela que ficam as regras de negócio, como validar palpites, fechar partidas e calcular pontos.
+
+23. O sistema registra ações do usuário no histórico?
+Resposta: Sim. O histórico é gravado em MongoDB e pode exibir eventos como criação de palpites e mudanças importantes no jogo.
+
+24. O projeto foi pensado para fins acadêmicos ou para produção?
+Resposta: O projeto foi pensado principalmente como exemplo acadêmico para demonstrar arquitetura e persistência poliglota, embora tenha uma estrutura funcional.
+
+25. Quais são os principais benefícios didáticos do projeto?
+Resposta: Ele mostra na prática como combinar bancos diferentes, como separar regras de negócio e como organizar um sistema de maneira mais profissional.
+
+26. O que representa a pasta src/repositories?
+Resposta: Representa a camada responsável pelas operações de leitura e escrita com os bancos de dados.
+
+27. O que representa a pasta src/services?
+Resposta: Representa a camada de regras de negócio do sistema.
+
+28. Quais principais funcionalidades de gerenciamento o console oferece?
+Resposta: O console permite criar e editar partidas, gerenciar times, visualizar palpites, consultar ranking e finalizar partidas.
+
+29. O projeto poderia ser expandido depois?
+Resposta: Sim. Ele pode evoluir para uma interface web, autenticação de usuários, múltiplos grupos de bolão e integração com APIs externas.
+
+30. Qual é a contribuição principal do trabalho?
+Resposta: A principal contribuição é demonstrar, de forma prática e didática, como um sistema pode utilizar PostgreSQL, MongoDB e Redis em conjunto para resolver problemas diferentes em uma mesma aplicação.

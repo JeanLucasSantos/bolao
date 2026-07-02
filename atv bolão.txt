@@ -1,0 +1,65 @@
+﻿Contexto
+A Copa do Mundo de 2026 atrai milhões de torcedores conectados simultaneamente. Em sistemas de grande escala, como um bolão oficial, o volume de acessos e a variedade de dados exigem estratégias de persistência específicas para cada cenário. Um único banco de dados não é capaz de lidar de forma eficiente com integridade relacional, consultas massivas em tempo real e logs de auditoria flexíveis ao mesmo tempo. A arquitetura deste projeto simula a realidade de plataformas de alto desempenho no mercado atual.
+
+Objetivo
+O objetivo deste projeto é desenvolver a camada de persistência e a lógica de dados para um sistema de bolão da Copa do Mundo. Os estudantes devem aplicar o conceito de persistência poliglota, integrando um banco de dados relacional por meio de um ORM, um banco NoSQL orientado a documentos e um banco de dados em memória. O foco do trabalho está puramente na modelagem, na arquitetura de dados e na eficiência das consultas, sem a necessidade de desenvolvimento de interfaces gráficas ou rotas de API.
+Tecnologias e casos de uso
+* Banco de dados relacional: Responsável pelos dados estruturados que exigem forte consistência, transações e integridade referencial. Será gerenciado por um ORM para realizar o cadastro de usuários, seleções, partidas e os palpites oficiais.
+* Redis (banco em memória): Responsável pela alta performance de leitura e ordenação de dados voláteis. Será usado para gerenciar o ranking global de pontuação em tempo real, permitindo atualizações e consultas instantâneas sem sobrecarregar o banco principal.
+* MongoDB (banco NoSQL orientado a documentos): Responsável pelo armazenamento de dados semiestruturados e históricos. Será usado para registrar a linha do tempo e o feed de atividades globais do sistema, comportando diferentes formatos de eventos.
+
+Fluxos da aplicação
+* Fluxo de apostas: O usuário submete um palpite para um determinado jogo. O sistema valida os dados cadastrais no banco relacional, verifica as regras de horário e salva o palpite. Uma atividade correspondente é registrada no MongoDB para alimentar o feed.
+* Fluxo de encerramento de partida: O administrador registra o placar final de um jogo no banco relacional. O sistema busca os palpites daquela partida, calcula as pontuações e atualiza o ranking de usuários diretamente no Redis. Um evento de conquista é enviado para o MongoDB para cada usuário que acertou o placar.
+* Fluxo de consulta do painel: O usuário solicita os dados gerais do sistema. A aplicação busca as informações cadastrais básicas no banco relacional, o topo da classificação no Redis e os últimos eventos da linha do tempo no MongoDB.
+
+Regras de negócio e relação com os bancos
+* Bloqueio de palpites: Um palpite só pode ser criado ou alterado até o horário de início da partida. O ORM deve consultar a tabela de jogos para validar o horário antes de persistir a informação.
+* Unicidade de palpite: Cada usuário só pode ter um único palpite por partida. O banco relacional deve garantir essa integridade por meio de chaves únicas compostas combinando o identificador do usuário e o da partida.
+* Atualização do ranking: O ranking deve refletir a pontuação em tempo real de forma ordenada. O Redis deve ser manipulado utilizando a estrutura de conjuntos ordenados (sorted sets), garantindo que a ordenação seja processada em memória.
+* Polimorfismo do feed: O feed de atividades deve aceitar diferentes tipos de notificações (novos palpites, entradas em grupos ou medalhas ganhas) sem uma estrutura rígida. O MongoDB se relaciona com essa regra permitindo documentos com campos dinâmicos em uma mesma coleção.
+
+Possíveis camadas de código a serem implementadas
+* Camada de conexão (database clients): Módulos responsáveis pela inicialização e configuração dos clientes de conexão do ORM, do Redis e do MongoDB.
+* Camada de repositórios (repositories): Classes que isolam as consultas de cada tecnologia, como manipulação de tabelas relacionais, comandos de conjuntos do Redis e inserções de documentos no MongoDB.
+* Camada de serviços (services / use cases): Onde reside a lógica de negócio que orquestra as três ferramentas simultaneamente durante as ações do sistema.
+* Script de execução (runner): Arquivo principal executável que simula as chamadas dos métodos em sequência lógica para demonstrar o funcionamento do projeto de ponta a ponta.
+
+Resultado esperado
+
+Ao executar o script de teste no terminal, a aplicação deve realizar todas as operações em segundo plano e imprimir no console um log textual estruturado que comprove a integração correta das três tecnologias de banco de dados.
+
+Iniciando simulação do bolão da copa 2026...
+
+[ORM] Usuários e jogos inseridos com sucesso.
+[MongoDB] Evento registrado: "Carlos fez um palpite no jogo Brasil x Croácia"
+[MongoDB] Evento registrado: "Ana fez um palpite no jogo Brasil x Croácia"
+
+[Sistema] Jogo encerrado! Resultado oficial: Brasil 2 x 0 Croácia.
+
+[Redis] Atualizando pontuações no ranking...
+[MongoDB] Evento registrado: "Ana acertou o placar em cheio e ganhou 50 pontos!"
+
+[REDIS] --- TOP RANKING GLOBAL ---
+1º Lugar: Ana - 50 pontos
+2º Lugar: Carlos - 0 pontos
+
+[MONGO] --- ULTIMAS ATIVIDADES DO FEED ---
+- [15:24] Ana acertou o placar em cheio e ganhou 50 pontos!
+- [15:20] Ana fez um palpite no jogo Brasil x Croácia (Placar: 2x0)
+- [15:20] Carlos fez um palpite no jogo Brasil x Croácia (Placar: 1x0)
+
+Simulação concluída com sucesso. Conexões encerradas.
+
+Entregáveis
+* Link do repositório público contendo todo o código-fonte desenvolvido.
+* Arquivos de configuração de modelagem do banco relacional e histórico de migrações.
+* Script de inicialização capaz de criar e popular os dados iniciais do sistema.
+* Documentação clara no arquivo descritivo contendo as instruções necessárias para rodar o projeto.
+
+Pontos importantes e infraestrutura
+* Ambiente isolado: Toda a infraestrutura de serviços de dados (Redis, MongoDB e o banco relacional escolhido, como MySQL ou PostgreSQL) deve ser inicializada obrigatoriamente por meio de containers, utilizando um arquivo de configuração de orquestração local.
+* Disponibilidade do código: O projeto deve estar em um repositório público com acesso liberado e configuração pronta para execução imediata.
+* Linguagem de programação: O uso de TypeScript é recomendado por facilitar a tipagem com ferramentas modernas de banco de dados. Contudo, os estudantes têm liberdade para escolher a stack de desenvolvimento de sua preferência.
+* Restrição para outras stacks: Caso o grupo opte por linguagens cujo ambiente de execução local seja complexo de configurar, a própria aplicação de teste também deverá ser empacotada e executada de dentro de um container, garantindo que o projeto rode com comandos padronizados de infraestrutura.
+

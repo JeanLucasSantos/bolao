@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MatchStatus {
+  AGENDADA
+  AO_VIVO
+  FINALIZADA
+}
+
+model Usuario {
+  id              String          @id @default(uuid())
+  nome            String          @db.VarChar(100)
+  email           String          @unique @db.VarChar(150)
+  dataCadastro    DateTime        @default(now())
+  dataAtualizacao DateTime        @updatedAt
+  palpites        Palpite[]
+  grupos          UsuarioGrupo[]
+}
+
+model Grupo {
+  id              String          @id @default(uuid())
+  nome            String          @unique @db.VarChar(100)
+  descricao       String?         @db.Text
+  dataCriacao     DateTime        @default(now())
+  dataAtualizacao DateTime        @updatedAt
+  usuarios        UsuarioGrupo[]
+}
+
+model UsuarioGrupo {
+  id          String   @id @default(uuid())
+  usuario     Usuario  @relation(fields: [usuarioId], references: [id])
+  usuarioId   String
+  grupo       Grupo    @relation(fields: [grupoId], references: [id])
+  grupoId     String
+  dataEntrada DateTime @default(now())
+
+  @@unique([usuarioId, grupoId])
+}
+
+model Selecao {
+  id              String   @id @default(uuid())
+  nome            String   @unique @db.VarChar(100)
+  codigoPais      String   @unique @db.VarChar(10)
+  dataCriacao     DateTime @default(now())
+  dataAtualizacao DateTime @updatedAt
+  partidasCasa    Partida[] @relation("HomeSelection")
+  partidasFora    Partida[] @relation("AwaySelection")
+}
+
+model Partida {
+  id              String    @id @default(uuid())
+  timeCasa        Selecao   @relation("HomeSelection", fields: [timeCasaId], references: [id])
+  timeCasaId      String
+  timeFora        Selecao   @relation("AwaySelection", fields: [timeForaId], references: [id])
+  timeForaId      String
+  dataHoraInicio  DateTime
+  placarCasa      Int?
+  placarFora      Int?
+  status          MatchStatus @default(AGENDADA)
+  dataCriacao     DateTime    @default(now())
+  dataAtualizacao DateTime    @updatedAt
+  palpites        Palpite[]
+}
+
+model Palpite {
+  id              String    @id @default(uuid())
+  usuario         Usuario   @relation(fields: [usuarioId], references: [id])
+  usuarioId       String
+  partida         Partida   @relation(fields: [partidaId], references: [id])
+  partidaId       String
+  placarCasa      Int
+  placarFora      Int
+  pontos          Int       @default(0)
+  dataCriacao     DateTime  @default(now())
+  dataAtualizacao DateTime  @updatedAt
+
+  @@unique([usuarioId, partidaId])
+}
